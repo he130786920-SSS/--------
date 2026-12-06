@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>吃飽睡好長肌肉｜肌肉男成長接物遊戲</title>
+  <style>
+    :root {
+      --page-bg: #f2e9e4;
+      --surface: #fffaf7;
+      --surface-2: #e6d8cf;
+      --ink: #22223b;
+      --muted: #5c5772;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow-x: hidden;
+      background-color: var(--page-bg);
+      color: var(--ink);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      padding:
+        max(8px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+      gap: 8px;
+    }
+
+    @media (max-width: 1024px) {
+      html, body {
+        height: auto;
+        max-height: none;
+        overflow-y: auto;
+      }
+    }
+
+    .top-bar {
+      flex-shrink: 0;
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      border: 1.5px solid rgba(34, 34, 59, 0.14);
+      border-radius: 12px;
+      padding: 7px 14px;
+      box-shadow: 0 4px 16px rgba(34, 34, 59, 0.06);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1rem, 1.8vw, 1.15rem);
+      color: var(--ink);
+    }
+
+    .brand .tag {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--ink);
+      border: 1px solid rgba(34, 34, 59, 0.16);
+      font-weight: 600;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    select, button {
+      background: var(--surface-2);
+      color: var(--ink);
+      border: 1px solid rgba(34, 34, 59, 0.2);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      font-weight: 600;
+      touch-action: manipulation;
+    }
+
+    button:hover, select:hover {
+      background: #dac7bc;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button.primary {
+      background: #22223b;
+      color: #f8fafc;
+      border: none;
+      font-weight: 700;
+    }
+
+    button.primary:hover {
+      background: #3a3a5e;
+    }
+
+    button.sleep-btn {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #ffffff;
+      border: none;
+      font-weight: 700;
+    }
+
+    .main-layout {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1024px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stage-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .game-wrap {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 280px;
+      max-height: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid rgba(34, 34, 59, 0.2);
+      box-shadow: 0 10px 28px rgba(34, 34, 59, 0.12);
+      background: #e9dfd9;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud {
+      position: absolute;
+      inset: 8px 8px auto 8px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    @media (max-width: 640px) {
+      .hud {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+      }
+    }
+
+    .hud-card {
+      background: rgba(255, 250, 247, 0.92);
+      border: 1px solid rgba(34, 34, 59, 0.16);
+      border-radius: 9px;
+      padding: 5px 8px;
+      font-size: clamp(0.68rem, 1.3vw, 0.76rem);
+      color: var(--ink);
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-label {
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 3px;
+    }
+
+    .hud-label strong {
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bar-bg {
+      height: 6px;
+      background: rgba(34, 34, 59, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.14s ease;
+    }
+
+    .buffs-strip {
+      position: absolute;
+      top: 58px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    @media (max-width: 640px) {
+      .buffs-strip {
+        top: 98px;
+      }
+    }
+
+    .buff-pill {
+      background: rgba(255, 250, 247, 0.94);
+      border: 1px solid rgba(34, 34, 59, 0.22);
+      color: var(--ink);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .touch-controls {
+      display: none;
+      width: 100%;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 900px) {
+      .touch-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.25fr;
+      }
+      .touch-controls button {
+        padding: 12px 8px;
+        font-size: 0.92rem;
+        font-weight: 700;
+        border-radius: 10px;
+      }
+    }
+
+    .side-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    @media (max-width: 1024px) {
+      .side-column {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr;
+        overflow: visible;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .side-column {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1.5px solid rgba(34, 34, 59, 0.14);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      box-shadow: 0 4px 16px rgba(34, 34, 59, 0.06);
+      min-height: 0;
+    }
+
+    .panel h3 {
+      margin: 0 0 6px 0;
+      font-size: 0.88rem;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .dex-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .dex-list {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 5px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    @media (max-width: 1024px) {
+      .dex-list {
+        grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+        max-height: 180px;
+      }
+    }
+
+    .dex-item {
+      background: var(--page-bg);
+      border: 1px solid rgba(34, 34, 59, 0.12);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.73rem;
+      line-height: 1.32;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(34, 34, 59, 0.76);
+      backdrop-filter: blur(3px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      gap: 10px;
+      z-index: 10;
+      color: #f8fafc;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h2 {
+      margin: 0;
+      font-size: clamp(1.2rem, 2.5vw, 1.55rem);
+    }
+
+    .overlay p {
+      margin: 0;
+      max-width: 520px;
+      color: #f1f5f9;
+      line-height: 1.5;
+      font-size: clamp(0.78rem, 1.6vw, 0.9rem);
+    }
+
+    .stars {
+      font-size: clamp(1.3rem, 3vw, 1.8rem);
+      letter-spacing: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="brand">
+      <h1>💪 吃飽睡好長肌肉</h1>
+      <span class="tag">細狗變猛男・睡覺通關</span>
+    </div>
+    <div class="controls-row">
+      <select id="stageSelect" aria-label="選擇關卡"></select>
+      <button id="soundBtn">🔊 音效：開</button>
+      <button id="restartBtn">↻ 重玩</button>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <div class="stage-column">
+      <div class="game-wrap" id="gameWrap">
+        <canvas id="gameCanvas"></canvas>
+
+        <div class="hud">
+          <div class="hud-card">
+            <div class="hud-label">
+              <span>⏳ 時間</span>
+              <strong id="timeText">30.0s</strong>
+            </div>
+            <div class="bar-bg"><div id="timeBar" class="bar-fill" style="background:#0284c7;width:100%;"></div></div>
+          </div>
+
+          <div class="hud-card">
+            <div class="hud-label">
+              <span>🍽️ 飽足</span>
+              <strong id="fullText">0 / 100</strong>
+            </div>
+            <div class="bar-bg"><div id="fullBar" class="bar-fill" style="background:#16a34a;"></div></div>
+          </div>
+
+          <div class="hud-card">
+            <div class="hud-label">
+              <span>🥩 蛋白/肌</span>
+              <strong id="protText">0/40 | 0</strong>
+            </div>
+            <div class="bar-bg"><div id="protBar" class="bar-fill" style="background:#e11d48;"></div></div>
+          </div>
+
+          <div class="hud-card">
+            <div class="hud-label">
+              <span>🔥 連/分</span>
+              <strong id="scoreText">0 | 0分</strong>
+            </div>
+            <div style="font-size:0.7rem;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="gearText">階段 1：細狗新手</div>
+          </div>
+        </div>
+
+        <div class="buffs-strip" id="buffsStrip"></div>
+
+        <div class="overlay" id="overlay">
+          <div class="stars" id="overlayStars"></div>
+          <h2 id="overlayTitle">吃飽睡好長肌肉</h2>
+          <p id="overlayDesc">
+            手機可<strong>滑動或點擊左右半邊</strong>移動；電腦可用 <strong>← → 或 A D</strong> 移動。湊滿飽足度與蛋白質後，走到床鋪旁按 <strong>睡覺</strong> 通關！
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+            <button class="primary" id="startBtn">開始挑戰</button>
+            <button id="nextBtn" style="display:none;" class="primary">下一關 →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="touch-controls">
+        <button id="leftBtn">⬅️ 向左</button>
+        <button id="rightBtn">向右 ➡️</button>
+        <button id="sleepActionBtn" class="sleep-btn">🛏️ 睡覺通關</button>
+      </div>
+    </div>
+
+    <aside class="side-column">
+      <div class="panel">
+        <h3>📋 每日任務 & 提示</h3>
+        <div id="missionText" style="margin-bottom:5px;line-height:1.4;"></div>
+        <div style="font-size:0.72rem;color:var(--muted);line-height:1.4;">
+          • <strong>營養</strong>：蛋白增肌、碳水加速、蔬果加分＋少量加時、水清負面、垃圾扣分變慢。<br/>
+          • <strong>道具</strong>：蛋白粉（10s 蛋白×2）、咖啡（6s 加速後手抖）、啞鈴磁鐵（8s 吸好物不吸垃圾）、枕頭（防 1 次垃圾扣分）。
+        </div>
+      </div>
+
+      <div class="panel dex-panel">
+        <h3>
+          <span>📖 營養冷知識圖鑑</span>
+          <span style="font-size:0.75rem;color:var(--muted);"><span id="dexCount">0</span>/12</span>
+        </h3>
+        <div class="dex-list" id="dexList"></div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const LOGICAL_W = 1260;
+    const LOGICAL_H = 540;
+
+    const bgImage = new Image();
+    bgImage.ready = false;
+    bgImage.onload = () => { bgImage.ready = true; };
+    bgImage.src = 'bg.jpg';
+
+    const spriteFiles = ['stage1.png', 'stage2.png', 'stage3.png', 'stage4.png'];
+    const loadedSprites = spriteFiles.map((src) => {
+      const img = new Image();
+      img.ready = false;
+      img.onload = () => { img.ready = true; };
+      img.src = src;
+      return img;
+    });
+
+    const Sound = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureCtx() {
+        if (!enabled) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      }
+
+      function ding(freq = 880, duration = 0.12) {
+        const c = ensureCtx();
+        if (!c) return;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, c.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.25, c.currentTime + duration);
+        gain.gain.setValueAtTime(0.16, c.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + duration);
+        osc.connect(gain).connect(c.destination);
+        osc.start();
+        osc.stop(c.currentTime + duration);
+      }
+
+      function thud() {
+        const c = ensureCtx();
+        if (!c) return;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, c.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(52, c.currentTime + 0.22);
+        gain.gain.setValueAtTime(0.18, c.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.22);
+        osc.connect(gain).connect(c.destination);
+        osc.start();
+        osc.stop(c.currentTime + 0.22);
+      }
+
+      function sleepFanfare() {
+        const c = ensureCtx();
+        if (!c) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => {
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sine';
+          const t = c.currentTime + i * 0.11;
+          osc.frequency.setValueAtTime(n, t);
+          gain.gain.setValueAtTime(0.14, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          osc.connect(gain).connect(c.destination);
+          osc.start(t);
+          osc.stop(t + 0.28);
+        });
+      }
+
+      function toggle() {
+        enabled = !enabled;
+        return enabled;
+      }
+
+      return { ding, thud, sleepFanfare, toggle };
+    })();
+
+    const ITEMS = [
+      { id: 'chicken', name: '雞胸肉', emoji: '🍗', type: 'protein', full: 22, prot: 18, score: 120, info: '每 100g 雞胸肉約含 23g 優質蛋白質，增肌好夥伴。' },
+      { id: 'egg', name: '水煮蛋', emoji: '🥚', type: 'protein', full: 16, prot: 14, score: 100, info: '胺基酸組成完整，吸收利用率極高。' },
+      { id: 'steak', name: '牛排', emoji: '🥩', type: 'protein', full: 28, prot: 24, score: 160, info: '富含蛋白質與鐵質，但要注意份量與均衡。' },
+      { id: 'potato', name: '地瓜', emoji: '🍠', type: 'carb', full: 20, prot: 0, score: 90, info: '低 GI 複合碳水與膳食纖維，穩定提供訓練能量。' },
+      { id: 'riceball', name: '飯糰', emoji: '🍙', type: 'carb', full: 22, prot: 4, score: 95, info: '快速補充肝醣與體力，移動速度提升！' },
+      { id: 'banana', name: '香蕉', emoji: '🍌', type: 'carb', full: 15, prot: 0, score: 85, info: '含鉀與易吸收碳水，運動前後快速補能量。' },
+      { id: 'broccoli', name: '花椰菜', emoji: '🥦', type: 'veggie', full: 10, prot: 3, score: 110, timeBonus: 2.0, info: '蔬菜之王！富含維生素與植化素，額外 +2 秒時間。' },
+      { id: 'tomato', name: '番茄', emoji: '🍅', type: 'veggie', full: 10, prot: 0, score: 105, timeBonus: 1.5, info: '富含茄紅素，清爽低負擔，額外 +1.5 秒時間。' },
+      { id: 'water', name: '純水', emoji: '💧', type: 'water', full: 8, prot: 0, score: 80, info: '補水可清除脂肪/鈍化等負面狀態，保持狀態清醒。' },
+      { id: 'fried', name: '炸雞', emoji: '🍟', type: 'junk', full: 14, prot: 0, score: -140, junk: true, info: '高油高熱量！吃太多會變胖變慢、甚至睡不好。' },
+      { id: 'boba', name: '珍奶', emoji: '🧋', type: 'junk', full: 12, prot: 0, score: -150, junk: true, info: '高糖分容易讓血糖震盪，夜間攝取影響睡眠品質。' },
+      { id: 'cake', name: '蛋糕', emoji: '🍰', type: 'junk', full: 12, prot: 0, score: -130, junk: true, info: '精緻糖＋奶油組合，貪嘴接太多會扣分與鈍化。' }
+    ];
+
+    const POWERUPS = [
+      { id: 'whey', name: '蛋白粉', emoji: '🥤', duration: 10 },
+      { id: 'coffee', name: '咖啡', emoji: '☕', duration: 6 },
+      { id: 'magnet', name: '啞鈴磁鐵', emoji: '🧲', duration: 8 },
+      { id: 'pillow', name: '枕頭護盾', emoji: '🛋️', duration: 0 }
+    ];
+
+    const STAGES = Array.from({ length: 15 }, (_, idx) => {
+      const stage = idx + 1;
+      let phaseName = '';
+      let timeLimit = Math.max(22, 36 - idx * 0.9);
+      let fallSpeed = 135 + idx * 14;
+      let spawnInterval = Math.max(0.55, 1.25 - idx * 0.045);
+      let fullTarget = 80 + idx * 6;
+      let protTarget = 24 + idx * 4;
+      let junkChance = 0;
+      let wind = 0;
+      let rain = false;
+      let nightShift = false;
+      let movingBed = false;
+      let bossDisguise = false;
+      let maxCarb = 999;
+      let maxVeggie = 999;
+
+      if (stage <= 3) {
+        phaseName = '新手訓練';
+      } else if (stage <= 6) {
+        phaseName = '垃圾混入＆蛋白比例';
+        junkChance = 0.18 + (stage - 4) * 0.04;
+      } else if (stage <= 9) {
+        phaseName = '風與雨干擾';
+        junkChance = 0.24;
+        wind = (stage % 2 === 0 ? 1 : -1) * (45 + (stage - 7) * 18);
+        rain = true;
+      } else if (stage <= 12) {
+        phaseName = '營養均衡（超標算錯）';
+        junkChance = 0.26;
+        maxCarb = 45;
+        maxVeggie = 30;
+      } else {
+        phaseName = '夜班地獄＆教練 BOSS';
+        junkChance = 0.30;
+        nightShift = true;
+        movingBed = true;
+        bossDisguise = true;
+      }
+
+      return {
+        stage,
+        title: `第 ${stage} 關・${phaseName}`,
+        timeLimit: Number(timeLimit.toFixed(1)),
+        fallSpeed,
+        spawnInterval,
+        fullTarget,
+        protTarget,
+        junkChance,
+        wind,
+        rain,
+        nightShift,
+        movingBed,
+        bossDisguise,
+        maxCarb,
+        maxVeggie
+      };
+    });
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const gameWrap = document.getElementById('gameWrap');
+
+    // 使用 contain 確保 21:9 或任意比例都不超出版面、不裁切
+    let viewTransform = { scale: 1, offsetX: 0, offsetY: 0, cssW: LOGICAL_W, cssH: LOGICAL_H, dpr: 1 };
+
+    function resizeCanvas() {
+      const rect = gameWrap.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cssW = Math.max(260, rect.width);
+      const cssH = Math.max(200, rect.height);
+
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+
+      const scale = Math.min(cssW / LOGICAL_W, cssH / LOGICAL_H);
+      const offsetX = (cssW - LOGICAL_W * scale) / 2;
+      const offsetY = (cssH - LOGICAL_H * scale) / 2;
+
+      viewTransform = { scale, offsetX, offsetY, cssW, cssH, dpr };
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
+
+    const state = {
+      running: false,
+      stageIdx: 0,
+      timeLeft: 30,
+      fullness: 0,
+      protein: 0,
+      carb: 0,
+      veggie: 0,
+      score: 0,
+      combo: 0,
+      junkEaten: 0,
+      fatDebuff: 0,
+      sluggishTimer: 0,
+      wheyTimer: 0,
+      coffeeTimer: 0,
+      tremorTimer: 0,
+      magnetTimer: 0,
+      hasPillow: false,
+      muscleTotal: 0,
+      unlockedDex: new Set(),
+      dailyMission: null,
+      player: {
+        x: 420,
+        y: 492,
+        radius: 30
+      },
+      bed: {
+        active: false,
+        x: 1030,
+        y: 446,
+        w: 112,
+        h: 52,
+        dir: 1
+      },
+      falling: [],
+      particles: [],
+      spawnTimer: 0,
+      keys: { left: false, right: false },
+      dragTargetX: null
+    };
+
+    let maxComboInStage = 0;
+    let usedSupportInStage = false;
+
+    function getMuscleStageLevel() {
+      const progressLevel = Math.floor(state.muscleTotal / 22);
+      const stageBoost = Math.floor(state.stageIdx / 4);
+      return Math.max(0, Math.min(3, Math.max(progressLevel, stageBoost)));
+    }
+
+    function drawBuiltInMuscleMan(ctx, tier) {
+      const cfg = STAGES[state.stageIdx];
+      const fatScale = 1 + state.fatDebuff * 0.07;
+
+      const profiles = [
+        { shoulderW: 15, chestW: 13, armR: 4.2, armLen: 18, legW: 4.2, legLen: 22, headR: 13, buffScale: 0.95 },
+        { shoulderW: 21, chestW: 18, armR: 6.5, armLen: 18, legW: 5.5, legLen: 21, headR: 13, buffScale: 1.04 },
+        { shoulderW: 28, chestW: 24, armR: 9.5, armLen: 17, legW: 7.0, legLen: 20, headR: 13, buffScale: 1.12 },
+        { shoulderW: 36, chestW: 31, armR: 13.0, armLen: 16, legW: 8.8, legLen: 19, headR: 14, buffScale: 1.20 }
+      ];
+      const p = profiles[tier];
+
+      ctx.save();
+      ctx.scale(p.buffScale * fatScale, p.buffScale);
+
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#22223b';
+      ctx.lineWidth = 2.5;
+
+      ctx.beginPath();
+      ctx.roundRect(-p.chestW * 0.55 - p.legW / 2, -p.legLen - 6, p.legW, p.legLen, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(p.chestW * 0.55 - p.legW / 2, -p.legLen - 6, p.legW, p.legLen, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.roundRect(-p.chestW * 0.85, -p.legLen - 12, p.chestW * 1.7, 14, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      const torsoTop = -p.legLen - 12 - p.shoulderW * 1.15;
+      const torsoH = p.shoulderW * 1.15;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(-p.shoulderW, torsoTop);
+      ctx.lineTo(p.shoulderW, torsoTop);
+      ctx.lineTo(p.chestW * 0.85, -p.legLen - 10);
+      ctx.lineTo(-p.chestW * 0.85, -p.legLen - 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      if (tier >= 2) {
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(0, torsoTop + 6);
+        ctx.lineTo(0, torsoTop + torsoH * 0.55);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#22223b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(-p.shoulderW - p.armR * 0.65, torsoTop + p.armLen * 0.55, p.armR, p.armLen * 0.55, 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(p.shoulderW + p.armR * 0.65, torsoTop + p.armLen * 0.55, p.armR, p.armLen * 0.55, -0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (tier >= 2) {
+        ctx.fillStyle = '#22223b';
+        ctx.fillRect(-p.shoulderW - p.armR * 1.3, torsoTop + p.armLen * 0.9, p.armR * 1.3, 6);
+        ctx.fillRect(p.shoulderW, torsoTop + p.armLen * 0.9, p.armR * 1.3, 6);
+      }
+
+      const headY = torsoTop - p.headR * 0.85;
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#22223b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, headY, p.headR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.arc(0, headY - 3, p.headR * 0.98, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      if (tier >= 1) {
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-p.headR * 0.96, headY - p.headR * 0.45, p.headR * 1.92, 6);
+      }
+
+      ctx.fillStyle = '#22223b';
+      if (state.fullness >= cfg.fullTarget) {
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('^  ^', 0, headY + 2);
+      } else if (tier === 0) {
+        ctx.beginPath();
+        ctx.arc(-4.5, headY + 1, 2, 0, Math.PI * 2);
+        ctx.arc(4.5, headY + 1, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, headY + 8, 3.5, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(-4.5, headY + 1, 2.2, 0, Math.PI * 2);
+        ctx.arc(4.5, headY + 1, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, headY + 5, 4.5, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+      }
+
+      if (tier >= 3) {
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#854d0e';
+        ctx.lineWidth = 2;
+        ctx.fillRect(p.shoulderW + 6, torsoTop + 6, 18, 5);
+        ctx.strokeRect(p.shoulderW + 6, torsoTop + 6, 18, 5);
+        ctx.fillRect(p.shoulderW + 4, torsoTop + 1, 5, 15);
+        ctx.fillRect(p.shoulderW + 21, torsoTop + 1, 5, 15);
+      }
+
+      if (state.hasPillow) {
+        ctx.strokeStyle = '#7c3aed';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, torsoTop * 0.55, 42, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function pickDailyMission() {
+      const missions = [
+        { id: 'no_junk', text: '本關不碰任何垃圾食物（炸雞/珍奶/蛋糕）', check: () => state.junkEaten === 0 },
+        { id: 'combo5', text: '達成至少 5 連擊（Combo ≥ 5）', check: () => maxComboInStage >= 5 },
+        { id: 'use_power', text: '至少接取 1 個特殊道具或純水', check: () => usedSupportInStage }
+      ];
+      state.dailyMission = missions[state.stageIdx % missions.length];
+    }
+
+    const stageSelect = document.getElementById('stageSelect');
+    STAGES.forEach((s, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = s.title;
+      stageSelect.appendChild(opt);
+    });
+
+    stageSelect.addEventListener('change', () => {
+      state.stageIdx = Number(stageSelect.value);
+      loadStage(state.stageIdx, true);
+    });
+
+    document.getElementById('soundBtn').addEventListener('click', (e) => {
+      const on = Sound.toggle();
+      e.target.textContent = on ? '🔊 音效：開' : '🔇 音效：關';
+    });
+
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      loadStage(state.stageIdx, false);
+      startGame();
+    });
+
+    document.getElementById('startBtn').addEventListener('click', () => startGame());
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      state.stageIdx = (state.stageIdx + 1) % STAGES.length;
+      stageSelect.value = state.stageIdx;
+      loadStage(state.stageIdx, false);
+      startGame();
+    });
+
+    document.getElementById('sleepActionBtn').addEventListener('click', trySleep);
+
+    const bindHold = (btnId, key) => {
+      const el = document.getElementById(btnId);
+      const down = (e) => { e.preventDefault(); state.dragTargetX = null; state.keys[key] = true; };
+      const up = (e) => { e.preventDefault(); state.keys[key] = false; };
+      el.addEventListener('pointerdown', down);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointerleave', up);
+      el.addEventListener('pointercancel', up);
+    };
+    bindHold('leftBtn', 'left');
+    bindHold('rightBtn', 'right');
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        state.dragTargetX = null;
+        state.keys.left = true;
+      }
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        state.dragTargetX = null;
+        state.keys.right = true;
+      }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (state.running) trySleep();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = false;
+    });
+
+    function clientToLogicalX(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const cssX = clientX - rect.left;
+      return (cssX - viewTransform.offsetX) / viewTransform.scale;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!state.running) return;
+      canvas.setPointerCapture(e.pointerId);
+      state.dragTargetX = Math.max(40, Math.min(LOGICAL_W - 40, clientToLogicalX(e.clientX)));
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!state.running || state.dragTargetX === null) return;
+      state.dragTargetX = Math.max(40, Math.min(LOGICAL_W - 40, clientToLogicalX(e.clientX)));
+    });
+
+    const clearDrag = () => {
+      state.dragTargetX = null;
+    };
+    canvas.addEventListener('pointerup', clearDrag);
+    canvas.addEventListener('pointercancel', clearDrag);
+
+    function renderDex() {
+      const dexList = document.getElementById('dexList');
+      const dexCount = document.getElementById('dexCount');
+      dexCount.textContent = state.unlockedDex.size;
+      dexList.innerHTML = '';
+      ITEMS.forEach((item) => {
+        const unlocked = state.unlockedDex.has(item.id);
+        const div = document.createElement('div');
+        div.className = 'dex-item';
+        div.style.opacity = unlocked ? '1' : '0.55';
+        div.innerHTML = unlocked
+          ? `<strong>${item.emoji} ${item.name}</strong><br/><span>${item.info}</span>`
+          : `<strong>❓ ${item.name}</strong><br/><span>接取後解鎖冷知識</span>`;
+        dexList.appendChild(div);
+      });
+    }
+
+    function loadStage(idx, showOverlay) {
+      const cfg = STAGES[idx];
+      state.timeLeft = cfg.timeLimit;
+      state.fullness = 0;
+      state.protein = 0;
+      state.carb = 0;
+      state.veggie = 0;
+      state.combo = 0;
+      state.junkEaten = 0;
+      state.fatDebuff = 0;
+      state.sluggishTimer = 0;
+      state.wheyTimer = 0;
+      state.coffeeTimer = 0;
+      state.tremorTimer = 0;
+      state.magnetTimer = 0;
+      state.hasPillow = false;
+      state.falling = [];
+      state.particles = [];
+      state.spawnTimer = 0.2;
+      state.dragTargetX = null;
+      maxComboInStage = 0;
+      usedSupportInStage = false;
+
+      state.player.x = LOGICAL_W * 0.35;
+      state.bed.active = false;
+      state.bed.x = 1030;
+      state.bed.dir = 1;
+
+      pickDailyMission();
+      document.getElementById('missionText').innerHTML = `
+        <div><strong>📌 每日任務：</strong>${state.dailyMission.text}</div>
+        <div style="color:var(--muted);margin-top:2px;"><strong>關卡重點：</strong>${cfg.title}（飽足 ${cfg.fullTarget} / 蛋白 ${cfg.protTarget}）</div>
+      `;
+      updateHUD();
+      renderDex();
+
+      if (showOverlay) {
+        document.getElementById('overlayStars').textContent = '';
+        document.getElementById('overlayTitle').textContent = cfg.title;
+        document.getElementById('overlayDesc').innerHTML = `
+          飽足目標 <strong>${cfg.fullTarget}</strong>｜蛋白目標 <strong>${cfg.protTarget}</strong>｜限時 <strong>${cfg.timeLimit}s</strong><br/>
+          ${cfg.maxCarb < 999 ? `⚠️ 碳水上限 <strong>${cfg.maxCarb}</strong>、蔬果上限 <strong>${cfg.maxVeggie}</strong>，超標會扣分！<br/>` : ''}
+          達標後走到床鋪旁按 <strong>睡覺</strong> 通關！
+        `;
+        document.getElementById('startBtn').style.display = 'inline-block';
+        document.getElementById('nextBtn').style.display = 'none';
+        document.getElementById('overlay').classList.remove('hidden');
+      }
+    }
+
+    function startGame() {
+      document.getElementById('overlay').classList.add('hidden');
+      state.running = true;
+      lastTime = performance.now();
+    }
+
+    function spawnEntity() {
+      const cfg = STAGES[state.stageIdx];
+      if (Math.random() < 0.14) {
+        const p = POWERUPS[Math.floor(Math.random() * POWERUPS.length)];
+        state.falling.push({
+          kind: 'powerup',
+          data: p,
+          x: 80 + Math.random() * (LOGICAL_W - 160),
+          y: -25,
+          vy: cfg.fallSpeed * 0.92,
+          vx: cfg.wind * 0.5,
+          r: 22
+        });
+        return;
+      }
+
+      let chosen = null;
+      if (Math.random() < cfg.junkChance) {
+        const junks = ITEMS.filter((i) => i.junk);
+        chosen = junks[Math.floor(Math.random() * junks.length)];
+      } else {
+        const goods = ITEMS.filter((i) => !i.junk);
+        chosen = goods[Math.floor(Math.random() * goods.length)];
+      }
+
+      const disguised = cfg.bossDisguise && chosen.junk && Math.random() < 0.65;
+      state.falling.push({
+        kind: 'food',
+        data: chosen,
+        disguised,
+        x: 75 + Math.random() * (LOGICAL_W - 150),
+        y: -25,
+        vy: cfg.fallSpeed * (0.88 + Math.random() * 0.35),
+        vx: cfg.wind,
+        r: 23
+      });
+    }
+
+    function addParticle(x, y, text, color) {
+      state.particles.push({ x, y, text, color, life: 0.95 });
+    }
+
+    function handleCatch(ent) {
+      const cfg = STAGES[state.stageIdx];
+      const px = state.player.x;
+      const py = state.player.y - 35;
+
+      if (ent.kind === 'powerup') {
+        usedSupportInStage = true;
+        Sound.ding(1046, 0.14);
+        const p = ent.data;
+        if (p.id === 'whey') state.wheyTimer = p.duration;
+        if (p.id === 'coffee') {
+          state.coffeeTimer = p.duration;
+          state.tremorTimer = 2.2;
+        }
+        if (p.id === 'magnet') state.magnetTimer = p.duration;
+        if (p.id === 'pillow') state.hasPillow = true;
+        addParticle(px, py, `${p.emoji} ${p.name}！`, '#0369a1');
+        return;
+      }
+
+      const item = ent.data;
+      state.unlockedDex.add(item.id);
+      renderDex();
+
+      if (item.junk) {
+        state.junkEaten++;
+        state.combo = 0;
+        if (state.hasPillow) {
+          state.hasPillow = false;
+          Sound.ding(600, 0.1);
+          addParticle(px, py, '🛋️ 枕頭護盾抵擋！', '#6d28d9');
+        } else {
+          Sound.thud();
+          state.score = Math.max(0, state.score + item.score);
+          state.fatDebuff = Math.min(4, state.fatDebuff + 1);
+          state.sluggishTimer = 3.0;
+          state.fullness = Math.max(0, state.fullness - 6);
+          addParticle(px, py, `${item.emoji} 垃圾食物 ${item.score}！`, '#dc2626');
+        }
+        return;
+      }
+
+      state.combo++;
+      maxComboInStage = Math.max(maxComboInStage, state.combo);
+      const comboMult = 1 + Math.min(1.0, state.combo * 0.05);
+      state.fullness = Math.min(cfg.fullTarget + 20, state.fullness + item.full);
+
+      if (item.type === 'protein' || item.prot > 0) {
+        const mult = state.wheyTimer > 0 ? 2 : 1;
+        state.protein += Math.round((item.prot || 6) * mult);
+      }
+      if (item.type === 'carb') {
+        state.carb += 14;
+        state.sluggishTimer = Math.max(0, state.sluggishTimer - 1.5);
+        state.coffeeTimer = Math.max(state.coffeeTimer, 2.5);
+      }
+      if (item.type === 'veggie') {
+        state.veggie += 12;
+        if (item.timeBonus) {
+          state.timeLeft = Math.min(cfg.timeLimit, state.timeLeft + item.timeBonus);
+        }
+      }
+      if (item.type === 'water') {
+        usedSupportInStage = true;
+        state.fatDebuff = Math.max(0, state.fatDebuff - 1);
+        state.sluggishTimer = 0;
+      }
+
+      let overPenalty = 0;
+      if (state.carb > cfg.maxCarb || state.veggie > cfg.maxVeggie) {
+        overPenalty = 60;
+        state.score = Math.max(0, state.score - overPenalty);
+      }
+
+      const gainedScore = Math.round(item.score * comboMult);
+      state.score += gainedScore;
+      Sound.ding(780 + Math.min(400, state.combo * 25), 0.11);
+
+      const extraMsg = overPenalty > 0 ? ` (超標-${overPenalty})` : (item.timeBonus ? ` +${item.timeBonus}s` : '');
+      addParticle(px, py, `${item.emoji} +${gainedScore}${extraMsg}`, '#15803d');
+
+      if (state.fullness >= cfg.fullTarget && !state.bed.active) {
+        state.bed.active = true;
+        addParticle(state.bed.x + state.bed.w / 2, state.bed.y - 26, '🛏️ 床鋪亮起！快去睡覺！', '#b45309');
+      }
+    }
+
+    function trySleep() {
+      if (!state.running) return;
+      const cfg = STAGES[state.stageIdx];
+
+      if (!state.bed.active) {
+        addParticle(state.player.x, state.player.y - 50, '還沒吃飽！先湊滿飽足度', '#b45309');
+        return;
+      }
+
+      const dist = Math.abs(state.player.x - (state.bed.x + state.bed.w / 2));
+      if (dist > 82) {
+        addParticle(state.player.x, state.player.y - 50, '還沒走到床邊！快衝過去', '#b45309');
+        return;
+      }
+
+      if (state.protein < cfg.protTarget) {
+        addParticle(state.player.x, state.player.y - 50, `蛋白質還差 ${cfg.protTarget - state.protein}！`, '#be123c');
+        return;
+      }
+
+      state.running = false;
+      Sound.sleepFanfare();
+
+      const timeRatio = state.timeLeft / cfg.timeLimit;
+      let stars = 1;
+      if (timeRatio >= 0.35 && state.junkEaten === 0) stars = 3;
+      else if (timeRatio >= 0.15) stars = 2;
+
+      const muscleGain = stars * 12 + Math.floor(state.protein * 0.25);
+      state.muscleTotal += muscleGain;
+      const timeBonusScore = Math.round(state.timeLeft * 25);
+      state.score += timeBonusScore;
+
+      const missionOk = state.dailyMission.check();
+      if (missionOk) state.score += 200;
+
+      document.getElementById('overlayStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+      document.getElementById('overlayTitle').textContent = '😴 睡飽長肌肉！通關成功';
+      document.getElementById('overlayDesc').innerHTML = `
+        剩餘時間加成 <strong>+${timeBonusScore} 分</strong>｜肌肉成長 <strong>+${muscleGain}</strong>（總肌肉：<strong>${state.muscleTotal}</strong>）<br/>
+        每日任務：${missionOk ? '✅ 完成（+200 分）' : '❌ 未達成'}
+      `;
+      document.getElementById('startBtn').style.display = 'none';
+      document.getElementById('nextBtn').style.display = 'inline-block';
+      document.getElementById('overlay').classList.remove('hidden');
+      updateHUD();
+    }
+
+    function failStage(reason) {
+      state.running = false;
+      Sound.thud();
+      document.getElementById('overlayStars').textContent = '💤';
+      document.getElementById('overlayTitle').textContent = '挑戰失敗';
+      document.getElementById('overlayDesc').innerHTML = `${reason}<br/>別氣餒，吃飽睡好再來一次！`;
+      document.getElementById('startBtn').textContent = '重新挑戰';
+      document.getElementById('startBtn').style.display = 'inline-block';
+      document.getElementById('nextBtn').style.display = 'none';
+      document.getElementById('overlay').classList.remove('hidden');
+    }
+
+    let lastTime = performance.now();
+
+    function update(dt) {
+      if (!state.running) return;
+      const cfg = STAGES[state.stageIdx];
+
+      state.timeLeft -= dt;
+      if (state.timeLeft <= 0) {
+        state.timeLeft = 0;
+        if (state.bed.active && Math.abs(state.player.x - (state.bed.x + state.bed.w / 2)) <= 82 && state.protein >= cfg.protTarget) {
+          trySleep();
+        } else if (!state.bed.active) {
+          failStage('時間到，還沒吃飽湊滿目標！');
+        } else {
+          failStage('吃飽了但時間到沒睡到覺，功虧一簣！');
+        }
+        return;
+      }
+
+      state.wheyTimer = Math.max(0, state.wheyTimer - dt);
+      state.coffeeTimer = Math.max(0, state.coffeeTimer - dt);
+      state.magnetTimer = Math.max(0, state.magnetTimer - dt);
+      state.sluggishTimer = Math.max(0, state.sluggishTimer - dt);
+      if (state.coffeeTimer === 0 && state.tremorTimer > 0) {
+        state.tremorTimer = Math.max(0, state.tremorTimer - dt);
+      }
+
+      let speed = 440;
+      if (state.coffeeTimer > 0) speed *= 1.42;
+      if (state.sluggishTimer > 0) speed *= 0.65;
+      speed *= Math.max(0.68, 1 - state.fatDebuff * 0.06);
+
+      let jitter = 0;
+      if (state.tremorTimer > 0) {
+        jitter = Math.sin(performance.now() * 0.045) * 90;
+      }
+
+      if (state.dragTargetX !== null) {
+        const diff = state.dragTargetX - state.player.x;
+        const step = Math.sign(diff) * Math.min(Math.abs(diff), speed * 1.45 * dt);
+        state.player.x += step + jitter * dt;
+      } else {
+        let dir = 0;
+        if (state.keys.left) dir -= 1;
+        if (state.keys.right) dir += 1;
+        state.player.x += (dir * speed + jitter) * dt;
+      }
+
+      state.player.x = Math.max(40, Math.min(LOGICAL_W - 40, state.player.x));
+
+      if (state.bed.active && cfg.movingBed) {
+        state.bed.x += state.bed.dir * 105 * dt;
+        if (state.bed.x < LOGICAL_W * 0.58) {
+          state.bed.x = LOGICAL_W * 0.58;
+          state.bed.dir = 1;
+        } else if (state.bed.x > LOGICAL_W - state.bed.w - 30) {
+          state.bed.x = LOGICAL_W - state.bed.w - 30;
+          state.bed.dir = -1;
+        }
+      }
+
+      state.spawnTimer -= dt;
+      if (state.spawnTimer <= 0) {
+        spawnEntity();
+        state.spawnTimer = cfg.spawnInterval * (0.85 + Math.random() * 0.3);
+      }
+
+      for (let i = state.falling.length - 1; i >= 0; i--) {
+        const ent = state.falling[i];
+        const isJunk = ent.kind === 'food' && ent.data.junk;
+        if (state.magnetTimer > 0 && !isJunk) {
+          const dx = state.player.x - ent.x;
+          const dy = (state.player.y - 36) - ent.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 250 && dist > 1) {
+            ent.x += (dx / dist) * 290 * dt;
+            ent.y += (dy / dist) * 290 * dt;
+          }
+        }
+
+        ent.x += ent.vx * dt;
+        ent.y += ent.vy * dt;
+
+        if (ent.x < 26) { ent.x = 26; ent.vx = Math.abs(ent.vx); }
+        if (ent.x > LOGICAL_W - 26) { ent.x = LOGICAL_W - 26; ent.vx = -Math.abs(ent.vx); }
+
+        const hitDist = Math.hypot(ent.x - state.player.x, ent.y - (state.player.y - 36));
+        if (hitDist <= ent.r + state.player.radius + 6) {
+          handleCatch(ent);
+          state.falling.splice(i, 1);
+          continue;
+        }
+
+        if (ent.y > LOGICAL_H + 40) {
+          state.falling.splice(i, 1);
+        }
+      }
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.y -= 42 * dt;
+        p.life -= dt;
+        if (p.life <= 0) state.particles.splice(i, 1);
+      }
+
+      updateHUD();
+    }
+
+    function drawBackground(cfg) {
+      if (bgImage.ready) {
+        ctx.drawImage(bgImage, 0, 0, LOGICAL_W, LOGICAL_H);
+      } else {
+        ctx.fillStyle = '#f2e9e4';
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+        ctx.fillStyle = '#e5cfc2';
+        ctx.fillRect(0, 488, LOGICAL_W, 52);
+        ctx.strokeStyle = 'rgba(34, 34, 59, 0.16)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 488);
+        ctx.lineTo(LOGICAL_W, 488);
+        ctx.stroke();
+      }
+
+      if (cfg.rain) {
+        ctx.fillStyle = 'rgba(147, 197, 253, 0.14)';
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+        ctx.strokeStyle = 'rgba(2, 132, 199, 0.35)';
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 32; i++) {
+          const rx = ((i * 89 + performance.now() * 0.22) % LOGICAL_W);
+          const ry = ((i * 47 + performance.now() * 0.65) % 490);
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 4, ry + 14);
+          ctx.stroke();
+        }
+      }
+
+      if (cfg.wind !== 0) {
+        ctx.fillStyle = 'rgba(34, 34, 59, 0.68)';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(cfg.wind > 0 ? '💨 強風向右吹 →' : '← 強風向左吹 💨', LOGICAL_W - 18, 108);
+      }
+    }
+
+    function drawCharacter() {
+      const tier = getMuscleStageLevel();
+      const customImg = loadedSprites[tier];
+
+      ctx.save();
+      ctx.translate(state.player.x, state.player.y);
+
+      if (customImg && customImg.ready) {
+        const drawH = 88 + tier * 10;
+        const drawW = drawH * 0.85;
+        ctx.drawImage(customImg, -drawW / 2, -drawH, drawW, drawH);
+      } else {
+        drawBuiltInMuscleMan(ctx, tier);
+      }
+
+      ctx.restore();
+    }
+
+    function drawBedIndicator() {
+      if (!state.bed.active) return;
+      const { x, y, w, h } = state.bed;
+      const blink = Math.sin(performance.now() * 0.012) > 0;
+
+      ctx.save();
+      ctx.translate(x, y);
+      if (blink) {
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+        ctx.fillRect(-8, -14, w + 16, h + 22);
+      }
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(-4, -4, w + 8, h + 8);
+
+      ctx.fillStyle = '#22223b';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🛏️ 按睡覺鍵', w / 2, -10);
+      ctx.restore();
+    }
+
+    function draw() {
+      const cfg = STAGES[state.stageIdx];
+      const { scale, offsetX, offsetY, dpr } = viewTransform;
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#f2e9e4';
+      ctx.fillRect(0, 0, viewTransform.cssW, viewTransform.cssH);
+
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(scale, scale);
+
+      drawBackground(cfg);
+
+      state.falling.forEach((ent) => {
+        ctx.save();
+        ctx.translate(ent.x, ent.y);
+        if (ent.kind === 'powerup') {
+          ctx.fillStyle = 'rgba(2, 132, 199, 0.22)';
+          ctx.beginPath();
+          ctx.arc(0, 0, ent.r + 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.font = '32px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ent.data.emoji, 0, 0);
+        if (ent.disguised) {
+          ctx.fillStyle = '#b45309';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText('減脂特餐?', 0, -24);
+        }
+        ctx.restore();
+      });
+
+      drawBedIndicator();
+      drawCharacter();
+
+      if (cfg.nightShift) {
+        const flicker = 0.65 + Math.sin(performance.now() * 0.025) * 0.14;
+        const spot = ctx.createRadialGradient(
+          state.player.x, state.player.y - 35, 45,
+          state.player.x, state.player.y - 35, 290
+        );
+        spot.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        spot.addColorStop(1, `rgba(24, 24, 42, ${flicker})`);
+        ctx.fillStyle = spot;
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+      }
+
+      state.particles.forEach((p) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.font = 'bold 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function updateHUD() {
+      const cfg = STAGES[state.stageIdx];
+      document.getElementById('timeText').textContent = `${state.timeLeft.toFixed(1)}s`;
+      document.getElementById('timeBar').style.width = `${Math.max(0, (state.timeLeft / cfg.timeLimit) * 100)}%`;
+
+      document.getElementById('fullText').textContent = `${Math.round(state.fullness)}/${cfg.fullTarget}`;
+      document.getElementById('fullBar').style.width = `${Math.min(100, (state.fullness / cfg.fullTarget) * 100)}%`;
+
+      document.getElementById('protText').textContent = `${state.protein}/${cfg.protTarget}|${state.muscleTotal}`;
+      document.getElementById('protBar').style.width = `${Math.min(100, (state.protein / cfg.protTarget) * 100)}%`;
+
+      document.getElementById('scoreText').textContent = `${state.combo}|${state.score}分`;
+
+      const tierNames = ['階段 1：細狗新手', '階段 2：頭帶精壯男', '階段 3：護腕肌肉男', '階段 4：爆肌金啞鈴猛男'];
+      document.getElementById('gearText').textContent = tierNames[getMuscleStageLevel()];
+
+      const strip = document.getElementById('buffsStrip');
+      const pills = [];
+      if (state.wheyTimer > 0) pills.push(`🥤 蛋白×2 (${state.wheyTimer.toFixed(1)}s)`);
+      if (state.coffeeTimer > 0) pills.push(`☕ 加速 (${state.coffeeTimer.toFixed(1)}s)`);
+      if (state.tremorTimer > 0) pills.push(`😵 手抖 (${state.tremorTimer.toFixed(1)}s)`);
+      if (state.magnetTimer > 0) pills.push(`🧲 磁鐵 (${state.magnetTimer.toFixed(1)}s)`);
+      if (state.hasPillow) pills.push(`🛋️ 枕頭×1`);
+      if (state.sluggishTimer > 0) pills.push(`🐢 鈍化 (${state.sluggishTimer.toFixed(1)}s)`);
+      if (state.fatDebuff > 0) pills.push(`🍔 負面 Lv.${state.fatDebuff}`);
+      strip.innerHTML = pills.map((t) => `<span class="buff-pill">${t}</span>`).join('');
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    resizeCanvas();
+    loadStage(0, true);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
